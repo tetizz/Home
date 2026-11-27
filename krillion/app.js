@@ -220,8 +220,7 @@ $('next-button').addEventListener('click', nextQuestion);
 document.addEventListener('keydown', event => {
   if (event.key !== 'Enter' || event.repeat || currentView !== 'session' || !session?.graded) return;
   const target = event.target;
-  if (target instanceof HTMLElement && target.closest('a,summary')) return;
-  if (target === $('next-button')) return; // Native button activation handles it.
+  if (target instanceof HTMLElement && target.closest('a,summary,button,input,select,textarea')) return;
   event.preventDefault();
   nextQuestion();
 });
