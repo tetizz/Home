@@ -13,6 +13,7 @@ let session = null;
 let currentView = 'home';
 let libraryLimit = 30;
 let searchTimer;
+let progressImportRequest = 0;
 
 function showNotice(message) {
   $('storage-warning').textContent = message;
@@ -280,11 +281,15 @@ $('export-progress').addEventListener('click', () => {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 });
 $('import-progress').addEventListener('change', async event => {
-  const file = event.target.files?.[0];
+  const input = event.target;
+  const file = input.files?.[0];
   if (!file) return;
+  const request = ++progressImportRequest;
   try {
     if (file.size > 2000000) throw new Error('This backup is too large. Choose a Krillion Recall progress file.');
-    const decoded = JSON.parse(await file.text());
+    const contents = await file.text();
+    if (request !== progressImportRequest) return;
+    const decoded = JSON.parse(contents);
     if (decoded?.version !== 1 || !decoded.cards || typeof decoded.cards !== 'object' || Array.isArray(decoded.cards)) throw new Error('This is not a Krillion Recall progress backup.');
     progress = parseProgress(decoded);
     session = null;
@@ -292,8 +297,13 @@ $('import-progress').addEventListener('change', async event => {
     updateStats();
     showView('home', true);
     showNotice(storageReady ? 'Progress imported. Welcome back to your ocean.' : 'Progress imported for this visit. Export a backup before you close this page.');
-  } catch (error) { showNotice(error instanceof Error ? error.message : 'Could not import that backup. Your current progress is safe.'); }
-  finally { event.target.value = ''; }
+  } catch (error) {
+    if (request === progressImportRequest) {
+      showNotice(error instanceof Error ? error.message : 'Could not import that backup. Your current progress is safe.');
+    }
+  } finally {
+    if (request === progressImportRequest) input.value = '';
+  }
 });
 
 $('nav-count').textContent = formatNumber(META.count || QUESTIONS.length);
